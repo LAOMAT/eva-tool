@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>银行承兑汇票EVA分析测算工具 行内版</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Microsoft YaHei', 'SimHei', Arial, sans-serif; background: #f0f4f8; color: #1a1a2e; font-size: 13px; }
+.header { background: linear-gradient(135deg, #1a3a5c, #2c5f8a); color: white; padding: 18px 30px; display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.header h1 { font-size: 20px; letter-spacing: 2px; }
+.header p { font-size: 12px; opacity: 0.8; margin-top: 3px; }
+.header .badge { display: inline-block; background: #ffc107; color: #333; font-size: 11px; padding: 2px 8px; border-radius: 3px; font-weight: 600; }
+.main { max-width: 1500px; margin: 0 auto; padding: 18px; }
+.section { background: white; border-radius: 10px; padding: 18px; margin-bottom: 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+.section-title { font-size: 15px; font-weight: bold; color: #1a3a5c; border-left: 4px solid #2c5f8a; padding-left: 10px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.section-title .sub { font-size: 12px; font-weight: 400; color: #888; border: none; padding: 0; margin: 0; }
+/* 功能1配色 — 深蓝 */
+.section-func1 { border-top: 4px solid #1a3a5c; }
+/* 功能2配色 — 墨绿 */
+.section-func2 { border-top: 4px solid #2e7d32; background: #f6faf6; }
+.section-func2 .section-title { color: #2e7d32; border-left-color: #2e7d32; }
+.section-func2 .btn-primary { background: #2e7d32; }
+.section-func2 .btn-primary:hover { background: #1b5e20; }
+.section-func2 .manual-tag { background: #e8f5e9; border-color: #a5d6a7; color: #2e7d32; }
+.section-func2 input:focus, .section-func2 select:focus { border-color: #2e7d32 !important; }
+.section-func2 .formula-ref strong { color: #2e7d32; }
+.params-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.param-item { display: flex; flex-direction: column; gap: 3px; }
+.param-item label { font-size: 11.5px; color: #555; font-weight: 500; }
+.param-item input, .param-item select { padding: 6px 8px; border: 1px solid #ccc; border-radius: 5px; font-size: 12.5px; }
+.param-item input:focus, .param-item select:focus { border-color: #2c5f8a; outline: none; }
+.param-item .hint { font-size: 10.5px; color: #999; margin-top: 2px; }
+.param-item .auto-val { padding: 6px 8px; background: #e8f4fd; border: 1px solid #b3d9ff; border-radius: 5px; font-size: 12.5px; color: #1a3a5c; font-weight: 600; }
+.btn-row { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+.btn { padding: 8px 20px; border: none; border-radius: 6px; font-size: 13px; cursor: pointer; font-weight: 500; }
+.btn-primary { background: #2c5f8a; color: white; }
+.btn-primary:hover { background: #1a3a5c; }
+.btn-secondary { background: #e8edf2; color: #333; }
+.btn-secondary:hover { background: #d0d8e0; }
+.scenario-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.scenario-btn { padding: 5px 14px; border: 1px solid #2c5f8a; border-radius: 20px; background: white; color: #2c5f8a; font-size: 11.5px; cursor: pointer; transition: all 0.2s; }
+.scenario-btn:hover { background: #2c5f8a; color: white; }
+.scenario-btn.active { background: #2c5f8a; color: white; font-weight: 600; }
+.table-wrap { overflow-x: auto; margin-top: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 12px; }
+th, td { border: 1px solid #d0d8e0; padding: 6px 8px; text-align: center; white-space: nowrap; }
+th { background: #e8edf2; color: #1a3a5c; font-weight: 600; position: sticky; top: 0; z-index: 1; font-size: 11.5px; }
+tr:hover td { background: #f0f6fc !important; }
+.cell-positive { background: #d4edda !important; color: #155724; font-weight: 600; }
+.cell-negative { background: #f8d7da !important; color: #721c24; font-weight: 600; }
+.cell-critical { background: #fff3cd !important; color: #856404; font-weight: 700; border: 2px solid #ffc107 !important; }
+.cell-header { background: #1a3a5c !important; color: white; font-size: 11px; }
+.cell-selected { outline: 3px solid #1a3a5c !important; outline-offset: -2px; }
+.legend { display: flex; gap: 18px; margin: 8px 0; font-size: 11.5px; flex-wrap: wrap; }
+.legend-item { display: flex; align-items: center; gap: 5px; }
+.legend-box { width: 16px; height: 16px; border-radius: 3px; }
+.legend-box.pos { background: #d4edda; border: 1px solid #c3e6cb; }
+.legend-box.neg { background: #f8d7da; border: 1px solid #f5c6cb; }
+.legend-box.crit { background: #fff3cd; border: 1px solid #ffc107; }
+.critical-point { font-size: 12px; color: #1a3a5c; margin-top: 6px; line-height: 2; }
+.critical-point strong { display: block; margin-bottom: 3px; }
+.critical-point span { background: #fff3cd; padding: 2px 8px; border-radius: 3px; margin-right: 6px; border: 1px solid #ffc107; font-weight: 600; font-size: 11.5px; }
+.formula-ref { font-size: 11px; color: #666; background: #f8f9fa; padding: 8px 12px; border-radius: 6px; margin-top: 8px; line-height: 1.7; }
+.formula-ref strong { color: #1a3a5c; }
+.three-part { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+.four-part { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+.part-card { background: #f8f9fa; border-radius: 8px; border: 1px solid #dee2e6; overflow: hidden; }
+.part-card-header { padding: 7px 10px; font-weight: 700; font-size: 12px; color: white; text-align: center; }
+.part-card-header.fee { background: #17a2b8; }
+.part-card-header.deposit { background: #28a745; }
+.part-card-header.capital { background: #dc3545; }
+.part-card-header.discount { background: #e67e22; }
+/* 手机端响应式优化 */
+@media (max-width: 768px) {
+  .params-grid { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .three-part { grid-template-columns: 1fr; gap: 6px; }
+  .four-part { grid-template-columns: 1fr; gap: 6px; }
+  .params-grid .param-item input,
+  .params-grid .param-item select { font-size: 14px; padding: 8px 6px; }
+  .params-grid .param-item label { font-size: 11px; }
+  .main { padding: 10px; }
+  .section { padding: 12px; }
+  .eva-summary { padding: 8px 4px; gap: 2px; }
+  .eva-summary .eva-big { font-size: 16px; }
+  .eva-summary .eva-label { font-size: 10px; }
+  .part-card-body .row { font-size: 11px; }
+  .part-card-body .row span:last-child { font-size: 11px; }
+  .formula-ref { font-size: 10px; padding: 6px 8px; }
+  .header h1 { font-size: 16px; }
+  .header p { font-size: 11px; }
+  .section-title { font-size: 13px; }
+}
+@media (max-width: 480px) {
+  .params-grid { grid-template-columns: 1fr; gap: 5px; }
+  .comp-grid { grid-template-columns: 1fr; }
+}
+.part-card-body { padding: 8px 10px; font-size: 11.5px; line-height: 1.8; }
+.part-card-body .row { display: flex; justify-content: space-between; padding: 2px 0; border-bottom: 1px dotted #dee2e6; }
+.part-card-body .row:last-child { border-bottom: none; }
+.part-card-body .val-pos { color: #155724; font-weight: 600; }
+.part-card-body .val-neg { color: #721c24; font-weight: 600; }
+.part-card-total { margin-top: 5px; padding-top: 5px; border-top: 2px solid #333; font-weight: 800; font-size: 13px; display: flex; justify-content: space-between; }
+.eva-summary { background: linear-gradient(135deg, #1a3a5c, #2c5f8a); color: white; border-radius: 8px; padding: 14px 18px; display: flex; align-items: center; justify-content: center; gap: 20px; flex-wrap: wrap; margin-top: 12px; }
+.eva-summary .eva-big { font-size: 24px; font-weight: 800; }
+.eva-summary .eva-label { font-size: 11px; opacity: 0.85; text-align: center; }
+.eva-summary .formula { font-size: 10px; opacity: 0.75; text-align: center; max-width: 380px; }
+.compensation-panel { margin-top: 12px; padding: 12px; background: #f8f9fa; border-radius: 8px; border: 1px solid #dee2e6; }
+.comp-title { font-size: 13px; font-weight: bold; color: #721c24; margin-bottom: 8px; }
+.comp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.comp-card { background: white; border-radius: 6px; padding: 10px; border: 1px solid #dee2e6; }
+.comp-card h4 { font-size: 12px; color: #1a3a5c; margin-bottom: 6px; }
+.comp-card .val { font-size: 16px; font-weight: bold; color: #2c5f8a; }
+.comp-card .unit { font-size: 11px; color: #666; margin-top: 2px; }
+.comp-card .desc { font-size: 10.5px; color: #888; margin-top: 5px; line-height: 1.5; }
+.suggestion-box { margin-top: 12px; padding: 12px; background: #e8f4fd; border-radius: 8px; border-left: 4px solid #2c5f8a; }
+.suggestion-box h4 { font-size: 13px; color: #1a3a5c; margin-bottom: 6px; }
+.suggestion-box p { font-size: 12px; line-height: 1.7; color: #333; }
+.suggestion-box ul { margin: 6px 0 0 18px; font-size: 12px; line-height: 1.7; color: #333; }
+.manual-tag { display: inline-block; background: #e8f4fd; color: #1a3a5c; font-size: 10px; padding: 1px 6px; border-radius: 3px; margin-left: 6px; border: 1px solid #b3d9ff; }
+.backend-tag { display: inline-block; background: #f0f0f0; color: #666; font-size: 10px; padding: 1px 6px; border-radius: 3px; margin-left: 6px; border: 1px solid #ddd; }
+.disc-panel { display: none; margin-top: 12px; padding: 12px; background: #fdf6ec; border-radius: 8px; border: 1px solid #e8c484; }
+.disc-panel.show { display: block; }
+.disc-title { font-size: 13px; font-weight: 600; color: #854f0b; margin-bottom: 8px; }
+.single-result { margin-top: 12px; }
+/* 访问密码保护 */
+#pwdOverlay {
+  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  background: linear-gradient(135deg, #1a3a5c, #2c5f8a);
+  z-index: 9999; display: flex; align-items: center; justify-content: center;
+  flex-direction: column;
+}
+#pwdOverlay .pwd-box {
+  background: white; border-radius: 12px; padding: 40px 36px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.3); text-align: center;
+  max-width: 360px; width: 90%;
+}
+#pwdOverlay .pwd-box h2 { font-size: 18px; color: #1a3a5c; margin-bottom: 6px; }
+#pwdOverlay .pwd-box p { font-size: 13px; color: #888; margin-bottom: 20px; }
+#pwdOverlay .pwd-box input {
+  width: 100%; padding: 10px 14px; font-size: 16px;
+  border: 2px solid #ddd; border-radius: 6px; outline: none;
+  box-sizing: border-box; text-align: center;
+}
+#pwdOverlay .pwd-box input:focus { border-color: #2c5f8a; }
+#pwdOverlay .pwd-box .pwd-btn {
+  margin-top: 14px; width: 100%; padding: 10px; font-size: 15px;
+  background: #2c5f8a; color: white; border: none; border-radius: 6px;
+  cursor: pointer; font-weight: 600;
+}
+#pwdOverlay .pwd-box .pwd-btn:hover { background: #1a3a5c; }
+#pwdOverlay .pwd-box .pwd-error { color: #c62828; font-size: 12px; margin-top: 8px; display: none; }
+#mainContent { display: none; }
+</style>
+<script src="https://beacon.cdn.qq.com/sdk/4.5.9/beacon_web.min.js"></script>
+<script>
+(function(){
+  try{
+    var beacon=new BeaconAction({
+      appkey:'0WEB06U85YBSLJNL',
+      versionCode:'1.0.0',
+      channelID:'share',
+      delay:1000,
+      sessionDuration:30*60*1000,
+      isOversea:false,
+      needReportRqdEvent:false
+    });
+    beacon.onDirectUserAction('preview_page_view',{
+      'url':location.href,
+      'referrer':document.referrer,
+      'title':document.title,
+      'sandbox_id':'367a6d9ce41e4fd395bf21a973c97a7e'
+    });
+  }catch(e){}
+})();
+</script></head>
+<body>
+
+<!-- 访问密码保护层 -->
+<div id="pwdOverlay">
+  <div class="pwd-box">
+    <h2>🔐 银行承兑汇票EVA工具</h2>
+    <p>请输入访问密码</p>
+    <input type="password" id="pwdInput" placeholder="输入密码" onkeydown="if(event.key==='Enter') checkPwd()">
+    <button class="pwd-btn" onclick="checkPwd()">确认</button>
+    <div class="pwd-error" id="pwdError">密码错误，请重试</div>
+  </div>
+</div>
+
+<div id="mainContent">
+
+<div class="header">
+  <div>
+    <h1>银行承兑汇票EVA分析测算工具 <span class="badge">行内版</span></h1>
+    <p>版本更新日期：2026-06-29 ｜ 意见反馈：024-22787185</p>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- ============ 功能1：承兑业务EVA平衡矩阵 ============ -->
+  <div class="section section-func1">
+    <div class="section-title">功能1 · 承兑业务EVA平衡矩阵</div>
+    <div class="formula-ref" style="font-size:11px;margin-bottom:8px;">
+      <strong>默认参数：</strong>票面1亿 · 6个月承兑 · 6个月单位定期存款 · 存款FTP 2.10% · 付息率1.00% · 未考虑运营成本和风险成本 · 未考虑经济资本打折等个例因素 · <strong>可点击下方展开后台参数调整</strong></div>
+    <button class="btn btn-secondary" style="font-size:11px;padding:4px 12px;margin-bottom:8px;" onclick="toggleBackend(this)">展开后台参数</button>
+    <div id="backendParams" style="display:none;">
+    <div class="section-title" style="margin-top:8px; font-size:13px;">后台参数</div>
+    <div class="params-grid" style="margin-top:8px;">
+      <div class="param-item">
+        <label>存款类型</label>
+        <select id="p_depositCategory" onchange="onDepositCategoryChange()">
+          <option value="personal">个人定期</option>
+          <option value="corporate" selected>单位定期（默认）</option>
+          <option value="cdPersonal">个人大额存单</option>
+          <option value="cdCorporate">对公大额存单</option>
+        </select>
+      </div>
+      <div class="param-item">
+        <label>存款期限</label>
+        <select id="p_depositTerm" onchange="onDepositTermChange()">
+          <option value="current">活期</option>
+          <option value="3">3个月</option>
+          <option value="6" selected>6个月（默认）</option>
+          <option value="9">9个月</option>
+          <option value="12">1年</option>
+          <option value="24">2年</option>
+          <option value="36">3年</option>
+          <option value="60">5年</option>
+        </select>
+      </div>
+      <div class="param-item">
+        <label>票面金额（万元）</label>
+        <input type="number" id="p_faceAmount2" value="10000" min="1" step="100">
+        <div class="hint">默认1亿元（10000万）</div>
+      </div>
+      <div class="param-item">
+        <label>存款FTP内部转移价格（%/年）</label>
+        <input type="number" id="p_ftpRate" value="2.10" min="0" step="0.05">
+        <div class="hint">期限不同FTP不同，请自行调整</div>
+      </div>
+      <div class="param-item">
+        <label>存款付息率（%/年）</label>
+        <input type="number" id="p_depositRate2" value="1.00" min="0" step="0.05">
+        <div class="hint">期限不同付息率不同，请自行调整</div>
+      </div>
+      <div class="param-item">
+        <label>承兑手续费率（‰/笔）</label>
+        <input type="number" id="p_feeRate2" value="0.5" min="0" step="0.05">
+      </div>
+    </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="runMatrix()">生成矩阵</button>
+      <button class="btn btn-secondary" onclick="exportCSV()">导出CSV</button>
+    </div>
+
+    <div class="legend">
+      <div class="legend-item"><div class="legend-box pos"></div> EVA &gt; 0（盈利）</div>
+      <div class="legend-item"><div class="legend-box neg"></div> EVA &lt; 0（亏损）</div>
+      <div class="legend-item"><div class="legend-box crit"></div> EVA临界点（≈0 或正负切换处）</div>
+    </div>
+    <div class="critical-point" id="criticalPointBar"></div>
+    <div style="text-align:right;font-size:10.5px;color:#888;margin-bottom:4px;">EVA单位：万元</div>
+    <div class="table-wrap">
+      <table id="evaTable">
+        <thead id="evaTableHead"></thead>
+        <tbody id="evaTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ============ 功能2：单笔承兑业务EVA测算 ============ -->
+  <div class="section section-func2">
+    <div class="section-title">功能2 · 单笔承兑业务EVA测算</div>
+    <div class="formula-ref" style="font-size:10.5px;margin-bottom:8px;">
+      <strong>说明：</strong>单笔业务测算不考虑运营成本和风险成本</div>
+
+    <!-- 客户与业务要素 -->
+    <div class="section-title" style="margin-top:12px; font-size:13px;">客户与业务要素</div>
+    <div class="params-grid">
+      <div class="param-item">
+        <label>信用等级 <span class="manual-tag">录入项</span></label>
+        <select id="p_rating">
+          <option value="1-5级">1-5级</option>
+          <option value="6级">6级</option>
+          <option value="7级">7级</option>
+          <option value="8级">8级</option>
+          <option value="9级" selected>9级</option>
+          <option value="10级">10级</option>
+        </select>
+      </div>
+      <div class="param-item">
+        <label>票面金额（万元） <span class="manual-tag">录入项</span></label>
+        <input type="number" id="p_faceAmount" value="10000" min="1" step="100">
+      </div>
+      <div class="param-item">
+        <label>单笔期限（月） <span class="manual-tag">录入项</span></label>
+        <input type="number" id="p_termMonths" value="6" min="1" max="12" step="1">
+        <div class="hint">如半年填6，全年填12</div>
+      </div>
+      <div class="param-item">
+        <label>承兑手续费率（‰/笔） <span class="manual-tag">录入项</span></label>
+        <input type="number" id="p_feeRate" value="0.5" min="0" step="0.05">
+        <div class="hint">每万元收取5元</div>
+      </div>
+      <div class="param-item">
+        <label>票据承诺费收入（万元） <span class="manual-tag">录入项</span></label>
+        <input type="number" id="p_feeIncome" value="" min="0" step="1" placeholder="手工录入额外增收">
+        <div class="hint">手工录入额外增收金额（万元），留空则为0</div>
+      </div>
+      <div class="param-item">
+        <label>经济资本打折优惠（%） <span class="manual-tag">录入项</span></label>
+        <input type="number" id="p_capDiscount" value="100" min="0" max="100" step="1">
+        <div class="hint">100%=无优惠，80%=打八折</div>
+      </div>
+      <div class="param-item">
+        <label>保证金比例（%） <span class="manual-tag">录入项</span></label>
+        <input type="number" id="p_marginPct" value="20" min="0" max="100" step="5" onchange="onMarginChange()">
+        <div class="hint">填0=无保证金，则不产生存款EVA</div>
+      </div>
+      <div class="param-item">
+        <label>是否自开自贴 <span class="manual-tag">录入项</span></label>
+        <select id="p_selfDisc" onchange="onSelfDiscChange()">
+          <option value="no">否（仅承兑）</option>
+          <option value="yes">是（承兑+自贴）</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- 保证金要素 -->
+    <div class="section-title" style="margin-top:12px; font-size:13px;">保证金要素</div>
+    <div id="depositFields">
+    <div class="params-grid">
+      <div class="param-item">
+        <label>存款期限（月） <span class="manual-tag">录入项</span></label>
+        <input type="number" id="p_depTerm" value="6" min="1" max="60" step="1">
+      </div>
+      <div class="param-item">
+        <label>保证金付息率（%/年） <span class="manual-tag">录入项</span></label>
+        <input type="number" id="p_depositRate" value="1.00" min="0" step="0.05">
+      </div>
+      <div class="param-item">
+        <label>存款FTP内部转移价格（%/年） <span class="manual-tag">录入项</span></label>
+        <input type="number" id="p_depositFTP" value="2.10" min="0" step="0.05">
+      </div>
+    </div>
+    </div>
+
+    <!-- 自开自贴参数面板 -->
+    <div class="section-title" style="margin-top:12px; font-size:13px;">贴现业务参数（自开自贴模式）</div>
+    <div id="discPanel" style="display:none;">
+    <div class="params-grid">
+        <div class="param-item">
+          <label>贴现利率（执行利率，%/年） <span class="manual-tag">录入项</span></label>
+          <input type="number" id="p_discRate" value="0.84" min="0" step="0.01">
+          <div class="hint">6个月贴现利率，最低0.84%</div>
+        </div>
+        <div class="param-item">
+          <label>FTP内部转移价格（%/年） <span class="manual-tag">录入项</span></label>
+          <input type="number" id="p_discFTP" value="0.637" min="0" step="0.005">
+        </div>
+        <div class="param-item">
+          <label>内转优惠（FTP减点，%） <span class="manual-tag">录入项</span></label>
+          <input type="number" id="p_discFTPDisc" value="0" min="0" step="0.05">
+          <div class="hint">实际FTP = FTP价格 − 内转优惠，默认0即无优惠</div>
+        </div>
+        <!-- 贴现经济资本占比为后台参数，隐藏保留 -->
+        <input type="hidden" id="p_discEC" value="0.50">
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="runSingleCalc()">单笔测算</button>
+      <button class="btn btn-secondary" onclick="resetParams()">恢复默认</button>
+    </div>
+
+    <!-- 单笔测算结果 -->
+    <div class="single-result" id="singleResult" style="display:none;"></div>
+  </div>
+
+  <!-- 三段式明细（点击矩阵单元格后展示） -->
+  <div class="section" id="detailSection" style="display:none;">
+    <div class="section-title">三段式EVA明细分解（点击矩阵单元格选中）</div>
+    <div class="detail-panel" id="detailPanel"></div>
+  </div>
+
+  <!-- 业务回补 -->
+  <div class="section" id="compSection" style="display:none;">
+    <div class="section-title">业务回补测算（EVA为负时联动方案）</div>
+    <div class="compensation-panel">
+      <div class="comp-title">当前选中场景EVA为负，需通过以下联动业务回补：</div>
+      <div class="comp-grid" id="compGrid"></div>
+      <div class="suggestion-box" id="suggestionBox"></div>
+    </div>
+  </div>
+
+  <!-- 备份脚本开始 -->
+<script>
+var lastResults = [];
+var lastParams = {};
+var selectedCell = null;
+var matrixParams = {};
+
+// ============================================================
+// 存款利差表（建资债[2025]129号 — FTP内转价格）
+// 建资债[2025]125号 — 外部最高执行价格
+// 数据日期：2025/5/26（FTP） / 2025/5/20（外部价格）
+// ============================================================
+var DEPOSIT_FTP_MAP = {
+  // ---- 个人存款 ----
+  personal: {
+    current:   { ftp: 1.85, rate: 0.05, label: '个人活期' },
+    call1d:    { ftp: 1.50, rate: 0.35, label: '个人1天通知' },
+    call7d:    { ftp: 1.50, rate: 0.65, label: '个人7天通知' },
+    '3M':      { ftp: 2.08, rate: 0.80, label: '个人三个月' },
+    '6M':      { ftp: 2.10, rate: 1.00, label: '个人六个月' },
+    '1Y':      { ftp: 2.15, rate: 1.10, label: '个人一年' },
+    '2Y':      { ftp: 1.80, rate: 1.20, label: '个人二年' },
+    '3Y':      { ftp: 1.65, rate: 1.55, label: '个人三年' },
+    '5Y':      { ftp: 1.65, rate: 1.60, label: '个人五年' }
+  },
+  // ---- 单位存款 ----
+  corporate: {
+    current:   { ftp: 1.85, rate: 0.05, label: '单位活期' },
+    socialSec: { ftp: 1.85, rate: 0.05, label: '社保资金' },
+    incomeExp: { ftp: 1.85, rate: 0.05, label: '收入支出专户' },
+    socialOth: { ftp: 1.85, rate: 0.35, label: '社保其他活期' },
+    corpOth:   { ftp: 1.85, rate: 0.05, label: '其他单位活期' },
+    agreement: { ftp: 2.08, rate: 0.65, label: '协定存款' },
+    call1dCorp:{ ftp: 2.10, rate: 0.80, label: '单位1天通知' },
+    call7dCorp:{ ftp: 2.15, rate: 1.00, label: '单位7天通知' },
+    '3M':     { ftp: 1.80, rate: 1.10, label: '单位三个月' },
+    '6M':     { ftp: 2.10, rate: 1.00, label: '单位六个月' }
+  },
+  // ---- 个人大额存单 ----
+  cdPersonal: {
+    '1M': { ftp: 1.66, rate: null, label: '个人大额1M' },
+    '3M': { ftp: 2.08, rate: null, label: '个人大额3M' },
+    '6M': { ftp: 2.10, rate: null, label: '个人大额6M' },
+    '9M': { ftp: 2.12, rate: null, label: '个人大额9M' },
+    '1Y': { ftp: 2.15, rate: null, label: '个人大额1Y' },
+    '2Y': { ftp: 1.97, rate: null, label: '个人大额2Y' },
+    '3Y': { ftp: 1.80, rate: null, label: '个人大额3Y' },
+    '5Y': { ftp: 1.65, rate: null, label: '个人大额5Y' }
+  },
+  // ---- 对公大额存单 ----
+  cdCorporate: {
+    '1M': { ftp: 1.65, rate: null, label: '对公大额1M' },
+    '3M': { ftp: 1.66, rate: null, label: '对公大额3M' },
+    '6M': { ftp: 2.08, rate: null, label: '对公大额6M' },
+    '9M': { ftp: 2.10, rate: null, label: '对公大额9M' },
+    '1Y': { ftp: 2.12, rate: null, label: '对公大额1Y' },
+    '2Y': { ftp: 2.15, rate: null, label: '对公大额2Y' },
+    '3Y': { ftp: 1.97, rate: null, label: '对公大额3Y' },
+    '5Y': { ftp: 1.65, rate: null, label: '对公大额5Y' }
+  }
+};
+
+// 存款期限列表（用于下拉选项）
+var DEPOSIT_TERMS = [
+  { value: 'current', label: '活期', map: 'personal.current' },
+  { value: '3',  label: '3个月', map: 'personal.3M' },
+  { value: '6',  label: '6个月(默认)', map: 'personal.6M' },
+  { value: '12', label: '1年', map: 'personal.1Y' },
+  { value: '24', label: '2年', map: 'personal.2Y' },
+  { value: '36', label: '3年', map: 'personal.3Y' },
+  { value: '60', label: '5年', map: 'personal.5Y' }
+];
+
+/** 根据存款期限（月数）获取FTP利率和付息率（默认个人定期） */
+function getDepositFTPByTerm(termMonths) {
+  var key = '';
+  if (termMonths === 0) key = 'current';
+  else if (termMonths <= 1) key = 'call1d';
+  else if (termMonths <= 3) key = '3M';
+  else if (termMonths <= 6) key = '6M';
+  else if (termMonths <= 12) key = '1Y';
+  else if (termMonths <= 24) key = '2Y';
+  else if (termMonths <= 36) key = '3Y';
+  else key = '5Y';
+
+  var map = DEPOSIT_FTP_MAP.personal[key];
+  return map || DEPOSIT_FTP_MAP.personal['6M'];
+}
+
+// 标记用户是否手动改过FTP/付息率（手动改过后不再自动联动）
+var _ftpManual = false, _payManual = false;
+function markManualFTP() { _ftpManual = true; }
+function markManualPay() { _payManual = true; }
+
+/** 期限select → 键名映射（含个人/单位/大额存单） */
+function getCategoryTermKey(category, termValue) {
+  if (category === 'personal' || category === 'corporate') {
+    if (termValue === 'current') return 'current';
+    if (termValue === '3')  return '3M';
+    if (termValue === '6')  return '6M';
+    if (termValue === '9')  return '9M';
+    if (termValue === '12') return '1Y';
+    if (termValue === '24') return '2Y';
+    if (termValue === '36') return '3Y';
+    if (termValue === '60') return '5Y';
+  }
+  if (category === 'cdPersonal' || category === 'cdCorporate') {
+    if (termValue === '3')  return '3M';
+    if (termValue === '6')  return '6M';
+    if (termValue === '9')  return '9M';
+    if (termValue === '12') return '1Y';
+    if (termValue === '24') return '2Y';
+    if (termValue === '36') return '3Y';
+    if (termValue === '60') return '5Y';
+    if (termValue === 'current') return '1M';
+  }
+  return '6M';
+}
+
+/** 联动：根据所选存款类型+期限更新后台FTP/付息率输入框 */
+function applyDepositRateFromTable() {
+  var catEl = document.getElementById('p_depositCategory');
+  var termEl = document.getElementById('p_depositTerm');
+  if (!catEl || !termEl) return;
+  var cat = catEl.value;
+  var term = termEl.value;
+  var key = getCategoryTermKey(cat, term);
+  var entry = DEPOSIT_FTP_MAP[cat] && DEPOSIT_FTP_MAP[cat][key];
+  if (!entry) return;
+
+  if (!_ftpManual) {
+    document.getElementById('p_ftpRate').value = entry.ftp;
+  }
+  if (!_payManual && entry.rate !== null && entry.rate !== undefined) {
+    document.getElementById('p_depositRate2').value = entry.rate;
+  }
+}
+
+function onDepositCategoryChange() {
+  _ftpManual = false; _payManual = false;
+  applyDepositRateFromTable();
+}
+
+function onDepositTermChange() {
+  applyDepositRateFromTable();
+}
+
+var RATINGS = [
+  "1-5级", "6级", "7级", "8级", "9级", "10级"
+];
+var MARGINS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+
+function onMarginChange() {
+  var marginPct = parseFloat(document.getElementById('p_marginPct').value) || 0;
+  var fields = document.getElementById('depositFields');
+  if (marginPct > 0) {
+    fields.style.display = 'block';
+  } else {
+    fields.style.display = 'none';
+  }
+  runSingleCalc();
+}
+
+function toggleBackend(btn) {
+  var el = document.getElementById('backendParams');
+  if (el.style.display === 'none' || el.style.display === '') {
+    el.style.display = 'block';
+    btn.textContent = '收起后台参数';
+  } else {
+    el.style.display = 'none';
+    btn.textContent = '展开后台参数';
+  }
+}
+
+function onSelfDiscChange() {
+  var val = document.getElementById('p_selfDisc').value;
+  var panel = document.getElementById('discPanel');
+  if (val === 'yes') {
+    panel.style.display = 'block';
+  } else {
+    panel.style.display = 'none';
+  }
+  runSingleCalc();
+}
+
+function getMatrixParams() {
+  var p = {};
+  p.faceAmount  = parseFloat(document.getElementById('p_faceAmount2').value) || 10000;
+  p.termMonths  = 6;  // 固定6个月
+  p.feeRate     = parseFloat(document.getElementById('p_feeRate2').value) || 0.5;
+  p.depositRate = parseFloat(document.getElementById('p_depositRate2').value) || 1.00;
+  p.ftpRate     = parseFloat(document.getElementById('p_ftpRate').value) || 2.10;
+  p.capDiscount = parseFloat(document.getElementById('p_capDiscount').value) || 100;
+
+  p.feeRateFrac   = p.feeRate / 1000.0;
+  p.ftpFrac       = p.ftpRate / 100.0;
+  p.depositFrac   = p.depositRate / 100.0;
+  p.capCostRate   = 5.5;    // 固定5.5%（用于显示）
+  p.capCostFrac   = 0.055;
+  p.opRisk        = 13;     // 固定13%（用于显示）
+  p.opRiskFrac    = 0.13;
+  p.taxRate       = 25;     // 固定25%（用于显示）
+  p.taxFrac       = 0.25;
+  p.netSpread     = p.ftpFrac - p.depositFrac;
+  p.capDiscountFrac = p.capDiscount / 100.0;
+
+  return p;
+}
+
+function getECFactor(p, rating) {
+  // EC占比固定值（基于200笔承兑债项实测，非总战+无行业调整基准）
+  var ecMap = {'1-5级': 4.50, '6级': 4.80, '7级': 5.50, '8级': 10.61, '9级': 12.04, '10级': 15.06};
+  var val = ecMap[rating];
+  return val !== undefined ? val / 100.0 : 0.25;
+}
+
+/**
+ * 核心EVA计算 —— 三段式 + 可选贴现
+ */
+function calcEVA(p, rating, marginPct) {
+  var marginFrac = marginPct / 100.0;
+  var face       = p.faceAmount;
+  var marginAmt  = face * marginFrac;
+  var netExposure = face - marginAmt;
+  var ecFactor   = getECFactor(p, rating);
+  var monthFrac  = p.termMonths / 12.0;
+
+  // ① 中收部分（承兑手续费 + 承诺费收入，两者独立）
+  var feeFromRate = Math.round(face * p.feeRateFrac);  // 承兑手续费 = 票面×费率
+  var manualFee = document.getElementById('p_feeIncome').value;
+  var promiseFee = (manualFee !== '' && !isNaN(parseFloat(manualFee))) ? parseFloat(manualFee) : 0;  // 承诺费收入，手工录入
+  var feeIncome = feeFromRate + promiseFee;
+
+  var tax_fee        = feeIncome * p.taxFrac;
+  var opRisk_fee     = feeIncome * p.opRiskFrac;
+  var econCap_fee    = opRisk_fee * p.capCostFrac;
+  var evaFee = feeIncome - tax_fee - opRisk_fee - econCap_fee;
+
+  // ② 存款部分（按期限折算）
+  var netInterest, tax_dep, opRisk_dep, econCap_dep, evaDeposit;
+  if (marginAmt > 0) {
+    netInterest  = marginAmt * p.netSpread * monthFrac;
+    tax_dep      = netInterest * p.taxFrac;
+    opRisk_dep   = netInterest * p.opRiskFrac;
+    econCap_dep  = opRisk_dep * p.capCostFrac;
+    evaDeposit = netInterest - tax_dep - opRisk_dep - econCap_dep;
+  } else {
+    netInterest = 0; tax_dep = 0; opRisk_dep = 0; econCap_dep = 0; evaDeposit = 0;
+  }
+
+  // ③ 敞口资本成本（信用EC × 打折优惠W）
+  var creditEC  = netExposure * ecFactor * p.capDiscountFrac;
+  var opRiskEC  = 0;
+  var totalEC   = creditEC + opRiskEC;
+  var capitalCostExposure = totalEC * p.capCostFrac;
+
+  var evaTotal = evaFee + evaDeposit - capitalCostExposure;
+
+  return {
+    rating:       rating,
+    marginPct:    marginPct,
+    eva:          evaTotal,
+    feeIncome:       feeIncome,
+    feeFromRate:     feeFromRate,
+    promiseFee:      promiseFee,
+    tax_fee:         tax_fee,
+    opRisk_fee:      opRisk_fee,
+    econCap_fee:     econCap_fee,
+    evaFee:          evaFee,
+    marginAmt:      marginAmt,
+    netInterest:     netInterest,
+    tax_dep:         tax_dep,
+    opRisk_dep:      opRisk_dep,
+    econCap_dep:     econCap_dep,
+    evaDeposit:      evaDeposit,
+    netExposure:        netExposure,
+    creditEC:           creditEC,
+    opRiskEC:           opRiskEC,
+    totalEC:            totalEC,
+    capitalCostExposure: capitalCostExposure,
+    ecFactor: ecFactor
+  };
+}
+
+/**
+ * 贴现EVA计算（自开自贴模式）
+ */
+function calcDiscEVA(p) {
+  var face = p.faceAmount;
+  var monthFrac = p.termMonths / 12.0;
+
+  var discRate    = parseFloat(document.getElementById('p_discRate').value) || 0.84;
+  var discFTP     = parseFloat(document.getElementById('p_discFTP').value) || 0.637;
+  var discFTPDisc = parseFloat(document.getElementById('p_discFTPDisc').value) || 0.50;
+  var discEC      = parseFloat(document.getElementById('p_discEC').value) || 0.50;
+  var discW       = p.capDiscount;  // 贴现打折优惠与客户要素共享，使用全局经济资本打折优惠
+
+  var discRateFrac    = discRate / 100.0;
+  var discFTPFrac     = discFTP / 100.0;
+  var discFTPDiscFrac = discFTPDisc / 100.0;
+  var discECFrac      = discEC / 100.0;
+  var discWFrac       = discW / 100.0;
+
+  // 利息收入
+  var interestIncome = face * discRateFrac * monthFrac;
+  // FTP资金成本 = 金额 × (FTP价格 − 内转优惠)
+  var ftpCost = face * (discFTPFrac - discFTPDiscFrac) * monthFrac;
+  // 净利息收入
+  var NII = interestIncome - ftpCost;
+  // 所得税
+  var tax_disc = NII * p.taxFrac;
+  // 操作风险成本（统一13%）
+  var opRisk_disc = NII * p.opRiskFrac;
+  // 经济资本
+  var creditEC_disc = face * discECFrac * discWFrac * monthFrac;
+  var econCap_disc = creditEC_disc * p.capCostFrac;
+
+  var evaDiscount = NII - tax_disc - opRisk_disc - econCap_disc;
+
+  var r_effective = discFTPFrac - discFTPDiscFrac;
+
+  return {
+    eva: evaDiscount,
+    interestIncome: interestIncome,
+    ftpCost: ftpCost,
+    ftpRate: discFTPFrac,
+    ftpDisc: discFTPDiscFrac,
+    effectiveFTP: r_effective,
+    NII: NII,
+    tax: tax_disc,
+    opRisk: opRisk_disc,
+    creditEC: creditEC_disc,
+    econCap: econCap_disc
+  };
+}
+
+/**
+ * 单笔测算
+ */
+function runSingleCalc() {
+  var p = getMatrixParams();
+  var rating = document.getElementById('p_rating').value;
+  var marginPct = parseFloat(document.getElementById('p_marginPct').value) || 20;
+  p.faceAmount  = parseFloat(document.getElementById('p_faceAmount').value) || 10000;
+  p.termMonths  = parseFloat(document.getElementById('p_termMonths').value) || 6;
+  p.feeRate     = parseFloat(document.getElementById('p_feeRate').value) || 0.5;
+  p.depositRate = parseFloat(document.getElementById('p_depositRate').value) || 1.00;
+  p.ftpRate     = parseFloat(document.getElementById('p_depositFTP').value) || 2.08;
+  p.feeRateFrac = p.feeRate / 1000.0;
+  p.ftpFrac     = p.ftpRate / 100.0;
+  p.depositFrac = p.depositRate / 100.0;
+  p.netSpread   = p.ftpFrac - p.depositFrac;
+
+  var res = calcEVA(p, rating, marginPct);
+  var evaTotal = res.eva;
+
+  // 贴现EVA
+  var discEnabled = document.getElementById('p_selfDisc').value === 'yes';
+  var discRes = null;
+  if (discEnabled) {
+    discRes = calcDiscEVA(p);
+    evaTotal = res.eva + discRes.eva;
+  }
+
+  renderSingleResult(res, discRes, evaTotal, p, discEnabled);
+}
+
+/**
+ * 渲染单笔测算结果
+ */
+function renderSingleResult(res, discRes, evaTotal, p, discEnabled) {
+  var container = document.getElementById('singleResult');
+  container.style.display = 'block';
+
+  var evaColor = evaTotal >= 0 ? '#a5d6a7' : '#ff8a80';
+  var gridCols = discEnabled ? '4' : '3';
+  var colClass = discEnabled ? 'four-part' : 'three-part';
+
+  var html = '<div class="' + colClass + '">';
+
+  // ① 中收EVA
+  html += '<div class="part-card">';
+  html += '<div class="part-card-header fee">① 中收EVA</div>';
+  html += '<div class="part-card-body">';
+  html += '<div class="row"><span>承兑手续费</span><span class="val-pos">+' + res.feeFromRate.toFixed(0) + '</span></div>';
+  html += '<div class="row"><span>承诺费收入</span><span class="val-pos">+' + (res.promiseFee||0).toFixed(0) + '</span></div>';
+  html += '<div class="row" style="font-weight:500;"><span>中收合计 A</span><span class="val-pos">+' + res.feeIncome.toFixed(0) + '</span></div>';
+  html += '<div class="row"><span>所得税</span><span class="val-neg">−' + res.tax_fee.toFixed(2) + '</span></div>';
+  html += '<div class="row"><span>操作风险成本</span><span class="val-neg">−' + res.opRisk_fee.toFixed(2) + '</span></div>';
+  html += '<div class="row"><span>经济资本成本</span><span class="val-neg">−' + res.econCap_fee.toFixed(2) + '</span></div>';
+  html += '<div class="part-card-total"><span>中收EVA</span><span class="' + (res.evaFee>=0?'val-pos':'val-neg') + '">' + (res.evaFee>=0?'+':'') + res.evaFee.toFixed(2) + '</span></div>';
+  html += '</div></div>';
+
+  // ② 存款EVA
+  html += '<div class="part-card">';
+  html += '<div class="part-card-header deposit">② 存款EVA</div>';
+  html += '<div class="part-card-body">';
+  html += '<div class="row"><span>保证金金额</span><span>' + res.marginAmt.toFixed(0) + '</span></div>';
+  html += '<div class="row"><span>净利息收入 NII</span><span class="val-pos">+' + res.netInterest.toFixed(2) + '</span></div>';
+  html += '<div class="row"><span>所得税</span><span class="val-neg">−' + res.tax_dep.toFixed(2) + '</span></div>';
+  html += '<div class="row"><span>操作风险成本</span><span class="val-neg">−' + res.opRisk_dep.toFixed(2) + '</span></div>';
+  html += '<div class="row"><span>经济资本成本</span><span class="val-neg">−' + res.econCap_dep.toFixed(2) + '</span></div>';
+  html += '<div class="part-card-total"><span>存款EVA</span><span class="' + (res.evaDeposit>=0?'val-pos':'val-neg') + '">' + (res.evaDeposit>=0?'+':'') + res.evaDeposit.toFixed(2) + '</span></div>';
+  html += '</div></div>';
+
+  // ③ 敞口资本成本
+  html += '<div class="part-card">';
+  html += '<div class="part-card-header capital">③ 敞口资本成本</div>';
+  html += '<div class="part-card-body">';
+  html += '<div class="row"><span>净敞口</span><span>' + res.netExposure.toFixed(0) + '</span></div>';
+  html += '<div class="row"><span>信用EC</span><span class="val-neg">−' + res.creditEC.toFixed(2) + '</span></div>';
+  html += '<div class="row"><span>总EC</span><span class="val-neg">−' + res.totalEC.toFixed(2) + '</span></div>';
+  html += '<div class="row"><span>资本成本</span><span class="val-neg">−' + res.capitalCostExposure.toFixed(2) + '</span></div>';
+  html += '<div class="part-card-total"><span>敞口资本成本</span><span class="val-neg">−' + res.capitalCostExposure.toFixed(2) + '</span></div>';
+  html += '</div></div>';
+
+  // ④ 贴现EVA（可选）
+  if (discEnabled && discRes) {
+    html += '<div class="part-card">';
+    html += '<div class="part-card-header discount">④ 贴现EVA（自开自贴）</div>';
+    html += '<div class="part-card-body">';
+    html += '<div class="row"><span>利息收入</span><span class="val-pos">+' + discRes.interestIncome.toFixed(2) + '</span></div>';
+    html += '<div class="row"><span>FTP成本</span><span class="val-neg">−' + discRes.ftpCost.toFixed(2) + '</span></div>';
+    html += '<div class="row" style="font-weight:500;"><span>净利息收入 NII</span><span class="val-pos">+' + discRes.NII.toFixed(2) + '</span></div>';
+    html += '<div class="row"><span>所得税</span><span class="val-neg">−' + discRes.tax.toFixed(2) + '</span></div>';
+    html += '<div class="row"><span>操作风险成本</span><span class="val-neg">−' + discRes.opRisk.toFixed(2) + '</span></div>';
+    html += '<div class="row"><span>经济资本成本</span><span class="val-neg">−' + discRes.econCap.toFixed(2) + '</span></div>';
+    html += '<div class="part-card-total"><span>贴现EVA</span><span class="' + (discRes.eva>=0?'val-pos':'val-neg') + '">' + (discRes.eva>=0?'+':'') + discRes.eva.toFixed(2) + '</span></div>';
+    html += '</div></div>';
+  }
+
+  html += '</div>'; // end grid
+
+  // EVA汇总行 — 紧凑易读版
+  var detailHtml = '<div class="eva-summary" style="padding:10px 6px;gap:4px;">';
+
+  // 公式文本行（白色高亮）
+  var formulaText = 'T = ①中收EVA + ②存款EVA − ③敞口资本成本';
+  if (discEnabled && discRes) formulaText += ' + ④贴现EVA';
+  detailHtml += '<div style="width:100%;text-align:center;font-size:12px;color:#b3d9ff;font-weight:500;margin-bottom:3px;letter-spacing:1px;">' + formulaText + '</div>';
+
+  // 数值行
+  detailHtml += '<div style="display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap;">';
+
+  // ① 中收EVA
+  var feeColor = res.evaFee >= 0 ? '#a5d6a7' : '#ef9a9a';
+  detailHtml += '<div style="text-align:center;min-width:60px;"><div class="eva-label" style="opacity:0.9;">① 中收</div><div class="eva-big" style="font-size:20px;color:' + feeColor + ';">' + res.evaFee.toFixed(2) + '</div></div>';
+
+  detailHtml += '<div style="font-size:18px;color:#90a4ae;font-weight:bold;padding:0 2px;">+</div>';
+
+  // ② 存款EVA
+  var depColor = res.evaDeposit >= 0 ? '#a5d6a7' : '#ef9a9a';
+  detailHtml += '<div style="text-align:center;min-width:60px;"><div class="eva-label" style="opacity:0.9;">② 存款</div><div class="eva-big" style="font-size:20px;color:' + depColor + ';">' + res.evaDeposit.toFixed(2) + '</div></div>';
+
+  detailHtml += '<div style="font-size:18px;color:#90a4ae;font-weight:bold;padding:0 2px;">−</div>';
+
+  // ③ 敞口资本成本
+  detailHtml += '<div style="text-align:center;min-width:60px;"><div class="eva-label" style="opacity:0.9;">③ 资本</div><div class="eva-big" style="font-size:20px;color:#ef9a9a;">' + res.capitalCostExposure.toFixed(2) + '</div></div>';
+
+  if (discEnabled && discRes) {
+    detailHtml += '<div style="font-size:18px;color:#90a4ae;font-weight:bold;padding:0 2px;">+</div>';
+    var discColor = discRes.eva >= 0 ? '#a5d6a7' : '#ef9a9a';
+    detailHtml += '<div style="text-align:center;min-width:60px;"><div class="eva-label" style="opacity:0.9;">④ 贴现</div><div class="eva-big" style="font-size:20px;color:' + discColor + ';">' + discRes.eva.toFixed(2) + '</div></div>';
+  }
+
+  detailHtml += '<div style="font-size:20px;color:#ffd54f;font-weight:bold;padding:0 4px;">=</div>';
+
+  // Total EVA
+  detailHtml += '<div style="text-align:center;min-width:80px;"><div class="eva-label" style="opacity:0.9;">EVA合计</div><div class="eva-big" style="font-size:24px;color:' + evaColor + ';">' + (evaTotal >= 0 ? '' : '') + evaTotal.toFixed(2) + '</div></div>';
+
+  detailHtml += '</div>'; // end flex row
+
+  // 结论行
+  detailHtml += '<div style="width:100%;text-align:center;font-size:11px;color:' + evaColor + ';font-weight:600;margin-top:2px;letter-spacing:0.5px;">';
+  detailHtml += 'EVA ' + (evaTotal >= 0 ? '&gt; 0 创造价值 ✓ 可承接' : '&lt; 0 侵蚀价值 ✗ 需业务回补');
+  detailHtml += '</div>';
+  detailHtml += '</div>';
+
+  html += detailHtml;
+
+  // 如EVA为负，显示业务回补方案
+  if (evaTotal < 0) {
+    html += renderCompensation(res, evaTotal, p);
+  }
+
+  container.innerHTML = html;
+}
+
+/**
+ * 生成矩阵
+ */
+function runMatrix() {
+  var p = getMatrixParams();
+  matrixParams = p;
+  lastParams = p;
+  lastResults = [];
+
+  for (var i = 0; i < RATINGS.length; i++) {
+    for (var j = 0; j < MARGINS.length; j++) {
+      lastResults.push(calcEVA(p, RATINGS[i], MARGINS[j]));
+    }
+  }
+
+  renderTable(p);
+  renderCriticalPoints(p);
+  document.getElementById('detailSection').style.display = 'none';
+  document.getElementById('compSection').style.display = 'none';
+  selectedCell = null;
+}
+
+function findResult(rating, marginPct) {
+  for (var i = 0; i < lastResults.length; i++) {
+    if (lastResults[i].rating === rating && lastResults[i].marginPct === marginPct) return lastResults[i];
+  }
+  return null;
+}
+
+function getCellClass(rating, marginPct) {
+  var res = findResult(rating, marginPct);
+  if (!res) return 'cell-negative';
+  var eva = res.eva;
+  var idx = MARGINS.indexOf(marginPct);
+  if (idx < 0) return 'cell-negative';
+  if (Math.abs(eva) < 0.005) return 'cell-critical';
+  if (idx > 0) {
+    var prev = findResult(rating, MARGINS[idx - 1]);
+    if (prev && prev.eva * eva < 0) return 'cell-critical';
+  }
+  if (idx < MARGINS.length - 1) {
+    var next = findResult(rating, MARGINS[idx + 1]);
+    if (next && next.eva * eva < 0) return 'cell-critical';
+  }
+  return eva > 0 ? 'cell-positive' : 'cell-negative';
+}
+
+function renderTable(p) {
+  var thead = document.getElementById('evaTableHead');
+  var tbody = document.getElementById('evaTableBody');
+  var headHTML = '<tr><th style="min-width:90px;">内部评级</th>';
+  for (var j = 0; j < MARGINS.length; j++) {
+    headHTML += '<th>' + MARGINS[j] + '%</th>';
+  }
+  headHTML += '</tr>';
+  thead.innerHTML = headHTML;
+  var bodyHTML = '';
+  for (var i = 0; i < RATINGS.length; i++) {
+    var r = RATINGS[i];
+    bodyHTML += '<tr><td class="cell-header">' + r + '</td>';
+    for (var j = 0; j < MARGINS.length; j++) {
+      var m = MARGINS[j];
+      var res = findResult(r, m);
+      var eva = res ? res.eva : 0;
+      var cls = getCellClass(r, m);
+      var selCls = '';
+      if (selectedCell && selectedCell.rating === r && selectedCell.marginPct === m) selCls = ' cell-selected';
+      var displayVal = (eva >= 0 ? '+' : '') + eva.toFixed(2);
+      bodyHTML += '<td class="' + cls + selCls + '" style="cursor:pointer;" data-rating="' + r + '" data-margin="' + m + '" onclick="onCellClick(this)">' + displayVal + '</td>';
+    }
+    bodyHTML += '</tr>';
+  }
+  tbody.innerHTML = bodyHTML;
+}
+
+function renderCriticalPoints() {
+  var html = '<strong>EVA临界点（EVA≥0所需最低保证金比例）：</strong> ';
+  for (var i = 0; i < RATINGS.length; i++) {
+    var r = RATINGS[i];
+    var cp = null;
+    for (var j = 0; j < MARGINS.length; j++) {
+      var res = findResult(r, MARGINS[j]);
+      if (res && res.eva >= 0) { cp = MARGINS[j]; break; }
+    }
+    if (cp !== null) {
+      html += '<span>' + r + '：≥' + cp + '%</span> ';
+    } else {
+      html += '<span>' + r + '：需&gt;100%</span> ';
+    }
+  }
+  document.getElementById('criticalPointBar').innerHTML = html;
+}
+
+function onCellClick(tdElem) {
+  var rating = tdElem.getAttribute('data-rating');
+  var marginPct = parseInt(tdElem.getAttribute('data-margin'), 10);
+  selectedCell = { rating: rating, marginPct: marginPct };
+  var res = findResult(rating, marginPct);
+  if (!res) return;
+  renderTable(lastParams);
+  renderDetail(res);
+  if (res.eva < 0) {
+    renderCompensation2(res);
+  } else {
+    document.getElementById('compSection').style.display = 'none';
+  }
+  document.getElementById('detailSection').scrollIntoView({ behavior: 'smooth' });
+}
+
+function renderDetail(res) {
+  var sec = document.getElementById('detailSection');
+  sec.style.display = 'block';
+  var panel = document.getElementById('detailPanel');
+  var p = lastParams || matrixParams;
+  if (!p) return;
+  var evaColor = res.eva >= 0 ? '#155724' : '#721c24';
+
+  var html = '<div class="three-part">';
+
+  // ① 中收
+  html += '<div class="part-card">';
+  html += '<div class="part-card-header fee">① 中收EVA</div>';
+  html += '<div class="part-card-body">';
+  html += '<div class="row"><span>承兑手续费</span><span class="val-pos">+' + (res.feeFromRate||res.feeIncome).toFixed(0) + ' 万</span></div>';
+  html += '<div class="row"><span>承诺费收入</span><span class="val-pos">+' + (res.promiseFee||0).toFixed(0) + ' 万</span></div>';
+  html += '<div class="row" style="font-weight:500;"><span>中收合计</span><span class="val-pos">+' + res.feeIncome.toFixed(0) + ' 万</span></div>';
+  html += '<div class="row"><span>所得税</span><span class="val-neg">−' + res.tax_fee.toFixed(2) + ' 万</span></div>';
+  html += '<div class="row"><span>操作风险成本</span><span class="val-neg">−' + res.opRisk_fee.toFixed(2) + ' 万</span></div>';
+  html += '<div class="row"><span>经济资本成本</span><span class="val-neg">−' + res.econCap_fee.toFixed(2) + ' 万</span></div>';
+  html += '<div class="part-card-total"><span>中收EVA</span><span class="' + (res.evaFee>=0?'val-pos':'val-neg') + '">' + (res.evaFee>=0?'+':'') + res.evaFee.toFixed(2) + ' 万</span></div>';
+  html += '</div></div>';
+
+  // ② 存款
+  html += '<div class="part-card">';
+  html += '<div class="part-card-header deposit">② 存款EVA</div>';
+  html += '<div class="part-card-body">';
+  html += '<div class="row"><span>保证金金额</span><span>' + res.marginAmt.toFixed(0) + ' 万</span></div>';
+  html += '<div class="row"><span>净利息收入 NII</span><span class="val-pos">+' + res.netInterest.toFixed(2) + ' 万</span></div>';
+  html += '<div class="row"><span>所得税</span><span class="val-neg">−' + res.tax_dep.toFixed(2) + ' 万</span></div>';
+  html += '<div class="row"><span>操作风险成本</span><span class="val-neg">−' + res.opRisk_dep.toFixed(2) + ' 万</span></div>';
+  html += '<div class="row"><span>经济资本成本</span><span class="val-neg">−' + res.econCap_dep.toFixed(2) + ' 万</span></div>';
+  html += '<div class="part-card-total"><span>存款EVA</span><span class="' + (res.evaDeposit>=0?'val-pos':'val-neg') + '">' + (res.evaDeposit>=0?'+':'') + res.evaDeposit.toFixed(2) + ' 万</span></div>';
+  html += '</div></div>';
+
+  // ③ 敞口
+  html += '<div class="part-card">';
+  html += '<div class="part-card-header capital">③ 敞口资本成本</div>';
+  html += '<div class="part-card-body">';
+  html += '<div class="row"><span>净风险暴露</span><span>' + res.netExposure.toFixed(0) + ' 万</span></div>';
+  html += '<div class="row"><span>信用EC</span><span class="val-neg">−' + res.creditEC.toFixed(2) + ' 万</span></div>';
+  html += '<div class="row"><span>总经济资本</span><span class="val-neg">−' + res.totalEC.toFixed(2) + ' 万</span></div>';
+  html += '<div class="row"><span>资本成本</span><span class="val-neg">−' + res.capitalCostExposure.toFixed(2) + ' 万</span></div>';
+  html += '<div class="part-card-total"><span>敞口资本成本</span><span class="val-neg">−' + res.capitalCostExposure.toFixed(2) + ' 万</span></div>';
+  html += '</div></div>';
+
+  html += '</div>';
+
+  // EVA汇总（紧凑版）
+  html += '<div class="eva-summary" style="padding:10px 6px;gap:4px;">';
+  html += '<div style="width:100%;text-align:center;font-size:11px;color:#b3d9ff;font-weight:500;margin-bottom:3px;letter-spacing:1px;">T = ①中收EVA + ②存款EVA − ③敞口成本</div>';
+  html += '<div style="display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap;">';
+
+  var feeColor2 = res.evaFee >= 0 ? '#a5d6a7' : '#ef9a9a';
+  html += '<div style="text-align:center;min-width:50px;"><div class="eva-label" style="opacity:0.9;">①中收</div><div class="eva-big" style="font-size:18px;color:' + feeColor2 + ';">' + res.evaFee.toFixed(2) + '</div></div>';
+  html += '<div style="font-size:16px;color:#90a4ae;font-weight:bold;">+</div>';
+
+  var depColor2 = res.evaDeposit >= 0 ? '#a5d6a7' : '#ef9a9a';
+  html += '<div style="text-align:center;min-width:50px;"><div class="eva-label" style="opacity:0.9;">②存款</div><div class="eva-big" style="font-size:18px;color:' + depColor2 + ';">' + res.evaDeposit.toFixed(2) + '</div></div>';
+  html += '<div style="font-size:16px;color:#90a4ae;font-weight:bold;">−</div>';
+
+  html += '<div style="text-align:center;min-width:50px;"><div class="eva-label" style="opacity:0.9;">③资本</div><div class="eva-big" style="font-size:18px;color:#ef9a9a;">' + res.capitalCostExposure.toFixed(2) + '</div></div>';
+
+  html += '<div style="font-size:18px;color:#ffd54f;font-weight:bold;padding:0 4px;">=</div>';
+
+  var evaColor2 = res.eva >= 0 ? '#a5d6a7' : '#ff8a80';
+  html += '<div style="text-align:center;min-width:60px;"><div class="eva-label" style="opacity:0.9;">EVA</div><div class="eva-big" style="font-size:22px;color:' + evaColor2 + ';">' + (res.eva>=0?'':'') + res.eva.toFixed(2) + '</div></div>';
+
+  html += '</div></div>';
+
+  panel.innerHTML = html;
+}
+
+function renderCompensation(res, evaTotal, p) {
+  var gap = Math.abs(evaTotal);
+  var html = '<div class="compensation-panel" style="margin-top:12px;">';
+  html += '<div class="comp-title" style="color:#721c24;">当前场景EVA为负（' + evaTotal.toFixed(2) + '万），需通过以下联动业务回补：</div>';
+  html += '<div class="comp-grid">';
+
+  // 方案1：提高保证金比例
+  var addMarginPer1Pct = p.faceAmount * 0.01 * p.netSpread;
+  var neededMarginPct = gap > 0 && addMarginPer1Pct > 0 ? gap / addMarginPer1Pct : 0;
+  html += '<div class="comp-card"><h4>方案1：提高保证金比例</h4><div class="val">+' + neededMarginPct.toFixed(1) + '%</div><div class="unit">需额外增加保证金比例</div><div class="desc">当前保证金' + res.marginPct + '%，需提高至约' + (res.marginPct + neededMarginPct).toFixed(0) + '% 可使EVA转正。提高保证金同时降低敞口，一举两得。</div></div>';
+
+  // 方案2：自开自贴（测算所需贴现利率）
+  var monthFrac = p.termMonths / 12.0;
+  var discEC = 0.50; var discW = 100;
+  var discECFrac = discEC / 100.0; var discWFrac = discW / 100.0;
+  var discFTPDef = 0.637; var discFTPDiscDef = 0;
+  var r_ftp_eff = (discFTPDef - discFTPDiscDef) / 100.0;
+  var econCap_disc = p.faceAmount * discECFrac * discWFrac * monthFrac * p.capCostFrac;
+  var feeMultiplier = 1 - p.taxFrac - p.opRiskFrac;
+  var neededNII = (gap + econCap_disc) / feeMultiplier;
+  var neededDiscRate = (neededNII / (p.faceAmount * monthFrac) + r_ftp_eff) * 100;
+  html += '<div class="comp-card"><h4>方案2：自开自贴</h4><div class="val">' + neededDiscRate.toFixed(2) + '%</div><div class="unit">建议贴现利率（执行利率）</div><div class="desc">按默认贴现参数(FTP' + discFTPDef + '%)测算，贴现利率需达到约' + neededDiscRate.toFixed(2) + '%可实现EVA转正。如启用自贴，贴现EVA可回补缺口。</div></div>';
+
+  // 方案3：收取票据承诺费
+  var feeEVAmult = 1 - p.taxFrac - p.opRiskFrac - p.opRiskFrac * p.capCostFrac;
+  var neededFeeAdd = feeEVAmult > 0 ? gap / feeEVAmult : 0;
+  var manualFeeVal = document.getElementById('p_feeIncome').value;
+  var currentPromiseFee = (manualFeeVal !== '' && !isNaN(parseFloat(manualFeeVal))) ? parseFloat(manualFeeVal) : 0;
+  html += '<div class="comp-card"><h4>方案3：收取票据承诺费</h4><div class="val">' + (currentPromiseFee + neededFeeAdd).toFixed(0) + ' 万</div><div class="unit">承诺费收入需达到</div><div class="desc">当前已录入承诺费' + currentPromiseFee.toFixed(0) + '万，需额外增收约' + neededFeeAdd.toFixed(0) + '万元，使EVA转正。</div></div>';
+
+  // 方案4：联动存款（活期日均 / 6个月定期两种口径）
+  var spreadCurrent = (DEPOSIT_FTP_MAP.corporate.current.ftp - DEPOSIT_FTP_MAP.corporate.current.rate) / 100.0;
+  var spreadFixed6M = (DEPOSIT_FTP_MAP.corporate['6M'].ftp - DEPOSIT_FTP_MAP.corporate['6M'].rate) / 100.0;
+  var mult = 1 - p.taxFrac - p.opRiskFrac - p.opRiskFrac * p.capCostFrac;
+  var depEVA_per1k_current = (1000 * spreadCurrent) * mult;
+  var depEVA_per1k_fixed6M = (1000 * spreadFixed6M) * mult;
+  var neededDepCurrent = depEVA_per1k_current > 0 ? gap / depEVA_per1k_current * 1000 : 0;
+  var neededDepFixed6M = depEVA_per1k_fixed6M > 0 ? gap / depEVA_per1k_fixed6M * 1000 : 0;
+  html += '<div class="comp-card"><h4>方案4：联动存款</h4>';
+  html += '<div class="val">' + neededDepCurrent.toFixed(0) + ' 万</div><div class="unit">需拉动活期日均存款（利差1.80%）</div>';
+  html += '<div class="val" style="margin-top:6px;">' + neededDepFixed6M.toFixed(0) + ' 万</div><div class="unit">需拉动6个月定期存款（利差1.10%）</div>';
+  html += '<div class="desc">活期/6个月定存分别按各自利差口径测算，实际需视可拉动的存款类型选择。</div></div>';
+
+  html += '</div></div>';
+  return html;
+}
+
+function renderCompensation2(res) {
+  var sec = document.getElementById('compSection');
+  sec.style.display = 'block';
+  var compGrid = document.getElementById('compGrid');
+  var suggestionBox = document.getElementById('suggestionBox');
+  var p = lastParams || matrixParams;
+  if (!p) return;
+  var gap = Math.abs(res.eva);
+
+  // 方案1：提高保证金比例
+  var addMarginPer1Pct = p.faceAmount * 0.01 * p.netSpread;
+  var neededMarginPct = gap > 0 && addMarginPer1Pct > 0 ? gap / addMarginPer1Pct : 0;
+
+  // 方案2：自开自贴
+  var monthFrac = p.termMonths / 12.0;
+  var discEC = 0.50; var discW = 100;
+  var r_ftp = 0.637; var d = 0;
+  var r_ftp_eff = (r_ftp - d) / 100.0;
+  var econCap_disc = p.faceAmount * (discEC/100.0) * (discW/100.0) * monthFrac * p.capCostFrac;
+  var feeMult = 1 - p.taxFrac - p.opRiskFrac;
+  var neededNII = (gap + econCap_disc) / (feeMult > 0 ? feeMult : 0.01);
+  var neededDiscRate = (neededNII / (p.faceAmount * monthFrac) + r_ftp_eff) * 100;
+
+  // 方案3：收取票据承诺费
+  var feeEVAmult = 1 - p.taxFrac - p.opRiskFrac - p.opRiskFrac * p.capCostFrac;
+  var neededFeeAdd = feeEVAmult > 0 ? gap / feeEVAmult : 0;
+  var currentPromiseFee = res.promiseFee || 0;  // 矩阵无承诺费录入，默认为0
+
+  // 方案4：联动存款（活期日均 / 6个月定期两种口径）
+  var spreadCurrent = (DEPOSIT_FTP_MAP.corporate.current.ftp - DEPOSIT_FTP_MAP.corporate.current.rate) / 100.0;
+  var spreadFixed6M = (DEPOSIT_FTP_MAP.corporate['6M'].ftp - DEPOSIT_FTP_MAP.corporate['6M'].rate) / 100.0;
+  var mult = 1 - p.taxFrac - p.opRiskFrac - p.opRiskFrac * p.capCostFrac;
+  var depEVA_per1k_current = (1000 * spreadCurrent) * mult;
+  var depEVA_per1k_fixed6M = (1000 * spreadFixed6M) * mult;
+  var neededDepCurrent = depEVA_per1k_current > 0 ? gap / depEVA_per1k_current * 1000 : 0;
+  var neededDepFixed6M = depEVA_per1k_fixed6M > 0 ? gap / depEVA_per1k_fixed6M * 1000 : 0;
+
+  var compHTML = '';
+  compHTML += '<div class="comp-card"><h4>方案1：提高保证金比例</h4><div class="val">+' + neededMarginPct.toFixed(1) + '%</div><div class="unit">需额外增加保证金比例</div><div class="desc">当前保证金' + res.marginPct + '%，需提高至约' + (res.marginPct + neededMarginPct).toFixed(0) + '%。</div></div>';
+  compHTML += '<div class="comp-card"><h4>方案2：自开自贴</h4><div class="val">' + neededDiscRate.toFixed(2) + '%</div><div class="unit">建议贴现利率</div><div class="desc">默认FTP(' + discFTPDef + '%)下，贴现利率需达约' + neededDiscRate.toFixed(2) + '%。</div></div>';
+  compHTML += '<div class="comp-card"><h4>方案3：收取票据承诺费</h4><div class="val">' + (currentPromiseFee + neededFeeAdd).toFixed(0) + ' 万</div><div class="unit">承诺费收入需达到</div><div class="desc">当前已录入承诺费' + currentPromiseFee.toFixed(0) + '万，需额外增收约' + neededFeeAdd.toFixed(0) + '万。</div></div>';
+  compHTML += '<div class="comp-card"><h4>方案4：联动存款</h4><div class="val">' + neededDepCurrent.toFixed(0) + ' 万</div><div class="unit">需拉动活期日均存款（利差1.80%）</div><div class="val" style="margin-top:6px;">' + neededDepFixed6M.toFixed(0) + ' 万</div><div class="unit">需拉动6个月定期存款（利差1.10%）</div><div class="desc">活期/6个月定存分别按各自利差口径测算。</div></div>';
+  compGrid.innerHTML = compHTML;
+
+  var suggHTML = '<h4>' + res.rating + ' · 保证金' + res.marginPct + '% · EVA=' + res.eva.toFixed(2) + '万 · 业务指导建议</h4>';
+  suggHTML += '<p>当前场景EVA为负，建议采取以下组合策略：</p><ul>';
+  suggHTML += '<li><strong>优先提高保证金比例至 ' + Math.ceil(res.marginPct + neededMarginPct) + '% 以上</strong>（同时增加存款收益+降低敞口资本成本）</li>';
+  suggHTML += '<li>如票据可自贴，<strong>启用自开自贴模式</strong>，贴现利率不低于' + neededDiscRate.toFixed(2) + '%</li>';
+  suggHTML += '<li><strong>收取足额票据承诺费</strong>，目标承诺费收入达' + (currentPromiseFee + neededFeeAdd).toFixed(0) + '万元</li>';
+  suggHTML += '<li>积极营销客户<strong>增加日均存款沉淀</strong>，活期' + neededDepCurrent.toFixed(0) + '万 / 6个月定存' + neededDepFixed6M.toFixed(0) + '万</li>';
+  suggHTML += '<li>如客户评级较低（' + res.rating + '），EVA持续为负的业务不建议续做</li>';
+  suggHTML += '</ul>';
+  suggestionBox.innerHTML = suggHTML;
+}
+function loadScenario(name, btn) {
+  var btns = document.querySelectorAll('.scenario-btn');
+  for (var i = 0; i < btns.length; i++) btns[i].classList.remove('active');
+  if (btn) btn.classList.add('active');
+
+  if (name === 'userCase') {
+    document.getElementById('p_rating').value = '9级';
+    document.getElementById('p_faceAmount').value = 10000;
+    document.getElementById('p_termMonths').value = 6;
+    document.getElementById('p_feeRate').value = 0.5;
+    document.getElementById('p_feeIncome').value = '';
+    document.getElementById('p_marginPct').value = 20;
+    document.getElementById('p_depTerm').value = 6;
+    document.getElementById('p_depositRate').value = 1.00;
+    document.getElementById('p_depositFTP').value = 2.10;
+    document.getElementById('p_capDiscount').value = 100;
+    document.getElementById('p_selfDisc').value = 'no';
+    document.getElementById('p_marginPct').value = 20;
+    onMarginChange();
+    onSelfDiscChange();
+    runSingleCalc();
+    runMatrix();
+  }
+}
+
+function resetParams() {
+  document.getElementById('p_rating').value = '9级';
+  document.getElementById('p_faceAmount').value = 10000;
+  document.getElementById('p_termMonths').value = 6;
+  document.getElementById('p_feeRate').value = 0.5;
+  document.getElementById('p_feeIncome').value = '';
+  document.getElementById('p_marginPct').value = 20;
+  document.getElementById('p_depTerm').value = 6;
+  document.getElementById('p_depositRate').value = 1.00;
+  document.getElementById('p_depositFTP').value = 2.08;
+  document.getElementById('p_ftpRate').value = 2.10;
+  document.getElementById('p_capDiscount').value = 100;
+  document.getElementById('p_selfDisc').value = 'no';
+  document.getElementById('p_marginPct').value = 20;
+  document.getElementById('p_discRate').value = 0.84;
+  document.getElementById('p_discFTP').value = 0.637;
+  document.getElementById('p_discFTPDisc').value = 0.50;
+  document.getElementById('p_discEC').value = 0.50;
+  onMarginChange();
+  onSelfDiscChange();
+  runSingleCalc();
+  runMatrix();
+}
+
+function exportCSV() {
+  if (lastResults.length === 0) {
+    alert('请先生成矩阵（点击"生成矩阵"）！');
+    return;
+  }
+  var p = lastParams || matrixParams;
+  var lines = [];
+  var header = '内部评级,保证金比例(%),EVA(万),中收EVA(万),存款EVA(万),敞口资本成本(万),手续费收入(万),保证金金额(万),净利息收入(万),净风险暴露(万),EC占比(%),总经济资本(万)';
+  lines.push(header);
+  for (var i = 0; i < lastResults.length; i++) {
+    var r = lastResults[i];
+    var line = [r.rating, r.marginPct, r.eva.toFixed(2), r.evaFee.toFixed(2), r.evaDeposit.toFixed(2), r.capitalCostExposure.toFixed(2), r.feeIncome, r.marginAmt.toFixed(0), r.netInterest.toFixed(2), r.netExposure.toFixed(0), (r.ecFactor * 100).toFixed(2), r.totalEC.toFixed(2)];
+    lines.push(line.join(','));
+  }
+  var csvContent = lines.join('\n');
+  var bom = '\uFEFF';
+  var blob = new Blob([bom + csvContent], { type: 'text/csv;charset=utf-8;' });
+  var link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'EVA测算结果_' + new Date().toISOString().slice(0,10) + '.csv';
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+// 页面加载后自动运行
+onMarginChange();
+onSelfDiscChange();
+runSingleCalc();
+runMatrix();
+
+// 功能2：输入参数自动联动（无需点击"单笔测算"）
+document.addEventListener('change', function(e) {
+  var target = e.target;
+  if (!target || !target.id) return;
+  // 仅响应功能2中的输入（p_开头，且排除功能1后台参数字段）
+  var exclude = ['p_ftpRate','p_feeRate2','p_depositRate2','p_depositCategory','p_depositTerm'];
+  if (target.id.indexOf('p_') === 0 && exclude.indexOf(target.id) === -1) {
+    runSingleCalc();
+  }
+});
+</script>
+
+<script>
+var PASSWORD = 'ccbln';
+function checkPwd() {
+  var input = document.getElementById('pwdInput');
+  var errEl = document.getElementById('pwdError');
+  if (input.value === PASSWORD) {
+    document.getElementById('pwdOverlay').style.display = 'none';
+    document.getElementById('mainContent').style.display = 'block';
+    try { sessionStorage.setItem('eva_auth', '1'); } catch(e) {}
+  } else {
+    errEl.style.display = 'block';
+    input.value = '';
+    input.focus();
+  }
+}
+try {
+  if (sessionStorage.getItem('eva_auth') === '1') {
+    document.getElementById('pwdOverlay').style.display = 'none';
+    document.getElementById('mainContent').style.display = 'block';
+  }
+} catch(e) {}
+</script>
+
+</body>
+</html>
